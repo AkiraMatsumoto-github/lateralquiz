@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { CreateWebWorkerMLCEngine, MLCEngineInterface } from '@mlc-ai/web-llm';
+import type { MLCEngineInterface } from '@mlc-ai/web-llm';
 import { mockQuiz } from '../lib/mockData';
+import { useEngine } from '../contexts/EngineContext';
 import styles from '../styles/App.module.css';
 
 type LLMMessage = {
@@ -36,10 +37,8 @@ const getSpeechRecognitionAPI = (): SpeechRecognitionAPI | null => {
 };
 
 function App() {
-  const [engine, setEngine] = useState<MLCEngineInterface | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState('');
-  
+  const { engine, isLoading, loadingProgress } = useEngine();
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isCleared, setIsCleared] = useState(false);
@@ -48,53 +47,39 @@ function App() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
-  // チャットを一番下までスクロール
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  // エンジン準備完了時に初回挨拶を表示
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  // モデルの初期化 (WebLLM + WebGPU)
-  const initModel = async () => {
-    setIsLoading(true);
-    setLoadingProgress('');
-    const worker = new Worker(new URL('../workers/llmWorker.ts', import.meta.url), { type: 'module' });
-    try {
-      const newEngine = await CreateWebWorkerMLCEngine(
-        worker,
-        'Qwen2.5-7B-Instruct-q4f16_1-MLC',
-        {
-          initProgressCallback: (progress) => {
-            setLoadingProgress(progress.text);
-          },
-        }
-      );
-      setEngine(newEngine);
-      // skipLLM: true — この挨拶はUI表示専用。LLMの会話履歴には渡さない
+    if (engine && messages.length === 0) {
       setMessages([{ role: 'assistant', content: '若様、本日の不可解な事件についてお話ししましょうか。何かご質問はございますか？', skipLLM: true }]);
-    } catch (error) {
-      console.error('Initialization failed:', error);
-      setLoadingProgress('エラーが発生しました。再度お試しください。');
-      worker.terminate(); // 初期化失敗時に Worker を解放
-    } finally {
-      setIsLoading(false);
     }
-  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine]);
+
+  // チャットを一番下までスクロール
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   const buildSystemPrompt = () =>
     `あなたは水平思考クイズのゲームマスターのメイドです。必ず日本語で答えてください。
-
-【厳守】回答は必ず以下のいずれか1つのみ。理由・説明・補足は一切付け加えないこと。
-  「はい」「いいえ」「わかりません」「関係ありません」「はい・いいえでご質問ください」
-【例外】挨拶・雑談には短くメイドらしく自然に返してよい。ただし真相に関わる情報は一切含めないこと。
 
 問題:${mockQuiz.question}
 真相(秘密):${mockQuiz.truth}
 補足:${mockQuiz.ai_system_prompt_addition}
 
+【最優先：クリア判定】
+ユーザーの発言がゲームの「推理」であり、かつ以下の条件をすべて満たす場合、返答の先頭に必ず [CLEAR] をつけてください。
+${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
+条件を1つでも満たさない場合は [CLEAR] を絶対に書かないこと。
+
+【通常応答ルール】
+回答は以下のいずれか1つのみ（クリア時は [CLEAR] の直後に続ける）。理由・説明・補足は一切付け加えないこと。
+  「はい」「いいえ」「わかりません」「関係ありません」「はい・いいえでご質問ください」
+【例外1】挨拶・雑談には短くメイドらしく自然に返してよい。ただし真相に関わる情報は一切含めないこと。
+【例外2】「【システム指示】」で始まるメッセージはシステムからの内部指示です。通常応答ルールを適用せず、指示の内容に従ってメイドらしく応答してください。
+
 回答手順（必ずこの順で考えてから答えてください）:
+0. ユーザーの発言がクリア条件をすべて満たす推理かどうか確認する。満たしていれば [CLEAR] を先頭につける。
 1. 質問の内容を確認する
 2. 真相・補足に直接記載があるか確認する
 3. 直接記載がなければ、真相から論理的に導けるか考える
@@ -107,11 +92,7 @@ function App() {
 その他のルール:
 ・事件と無関係な質問には「関係ありません」と答えてください。
 ・「なぜ〜？」「どうして〜？」「〜は何ですか？」など、「はい・いいえ」では答えられない質問にのみ「はい・いいえでご質問ください」と返してください。「〜だった？」「〜ではなかった？」のような疑問形は yes/no で答えられるので「はい・いいえでご質問ください」は使わないこと。
-・真相は絶対に教えないでください。
-
-クリア判定:
-以下の条件をすべて含む推理なら、返答の先頭に [CLEAR] をつけてください。それ以外では [CLEAR] を絶対に書かないでください。
-${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
+・真相は絶対に教えないでください。`;
 
   // skipLLM / isTyping を除き、直近 10 件に絞って LLMMessage に変換
   const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
@@ -151,7 +132,7 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
       { role: 'user', content: '【システム指示】推理に行き詰まっています。真相の核心に迫るヒントを1つ、正解は言わずにメイドらしく短く教えてください。' },
     ];
 
-    await executeInference(engine, llmMessages);
+    await executeInference(engine, llmMessages, { maxTokens: 200, skipLLM: true });
   };
 
   // ギブアップ
@@ -189,16 +170,20 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
   };
 
   // WebLLM 推論実行ラッパー（ストリーミング）
-  const executeInference = async (llm: MLCEngineInterface, llmMessages: LLMMessage[]) => {
+  const executeInference = async (
+    llm: MLCEngineInterface,
+    llmMessages: LLMMessage[],
+    options: { maxTokens?: number; skipLLM?: boolean } = {}
+  ) => {
+    const { maxTokens = 50, skipLLM = false } = options;
     try {
       setMessages(prev => [...prev, { role: 'assistant', content: '', isTyping: true }]);
 
       const stream = await llm.chat.completions.create({
         messages: llmMessages,
         stream: true,
-        temperature: 0.5,
-        top_p: 0.9,
-        max_tokens: 50,
+        temperature: 0,
+        max_tokens: maxTokens,
       });
 
       let replyContent = '';
@@ -218,7 +203,7 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
 
       setMessages(prev => [
         ...prev.slice(0, -1),
-        { role: 'assistant', content: replyContent },
+        { role: 'assistant', content: replyContent, ...(skipLLM ? { skipLLM: true } : {}) },
       ]);
     } catch (error) {
       console.error('Chat generation failed:', error);
@@ -228,6 +213,8 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
       ]);
     }
   };
+
+  const isTyping = messages.length > 0 && messages[messages.length - 1].isTyping;
 
   return (
     <div className={styles.appContainer}>
@@ -241,83 +228,75 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
       </div>
 
       <div className={styles.chatContainer}>
-        {!engine ? (
+        {!engine && (
           <div className={styles.initPanel}>
-            <button 
-              className={styles.initButton} 
-              onClick={initModel}
-              disabled={isLoading}
-            >
-              {isLoading ? 'モデルロード中...' : 'AIメイドを呼び出す (初回DL有)'}
-            </button>
-            <p className={styles.progressText}>{loadingProgress}</p>
+            <p className={styles.progressText}>
+              {isLoading ? (loadingProgress || 'AIモデル準備中...') : 'AIモデルを初期化しています...'}
+            </p>
           </div>
-        ) : (
-          <div className={styles.chatHistory}>
-            {messages.map((msg, idx) => (
-              <div key={idx} className={`${styles.chatBubble} ${msg.role === 'user' ? styles.user : styles.assistant}`}>
-                <span className={styles.speaker}>{msg.role === 'user' ? '若様' : 'メイド'}:</span>
-                <p className={styles.content}>{msg.content}</p>
-              </div>
-            ))}
-            <div ref={messagesEndRef} />
+        )}
+        <div className={styles.chatHistory}>
+          {messages.map((msg, idx) => (
+            <div key={idx} className={`${styles.chatBubble} ${msg.role === 'user' ? styles.user : styles.assistant}`}>
+              <span className={styles.speaker}>{msg.role === 'user' ? '若様' : 'メイド'}:</span>
+              <p className={styles.content}>{msg.content}</p>
+            </div>
+          ))}
+          <div ref={messagesEndRef} />
+        </div>
+      </div>
+
+      <div className={styles.inputArea}>
+        {!isCleared && (
+          <div className={styles.actionRow}>
+            <button
+              className={styles.hintButton}
+              onClick={handleHint}
+              disabled={isTyping}
+            >
+              💡 ヒントをもらう
+            </button>
+            <button
+              className={styles.giveupButton}
+              onClick={handleGiveUp}
+              disabled={isTyping}
+            >
+              🏳️ ギブアップ
+            </button>
+          </div>
+        )}
+
+        <div className={styles.inputRow}>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            placeholder="AIメイドに質問する・推理を話す..."
+            disabled={isCleared || isTyping}
+          />
+          <button
+            className={`${styles.micButton}${isListening ? ` ${styles.micButtonActive}` : ''}`}
+            onClick={handleVoiceInput}
+            disabled={isCleared || isTyping}
+            title={isListening ? '録音停止' : '音声入力'}
+          >
+            🎤
+          </button>
+          <button
+            onClick={handleSend}
+            disabled={!input.trim() || isCleared || isTyping}
+          >
+            送信
+          </button>
+        </div>
+        {isCleared && (
+          <div className={styles.clearMessage}>
+            <h3>【真相】</h3>
+            <p>{mockQuiz.truth}</p>
           </div>
         )}
       </div>
-
-      {engine && (
-        <div className={styles.inputArea}>
-          {!isCleared && (
-            <div className={styles.actionRow}>
-              <button 
-                className={styles.hintButton}
-                onClick={handleHint}
-                disabled={messages.length > 0 && messages[messages.length - 1].isTyping}
-              >
-                💡 ヒントをもらう
-              </button>
-              <button 
-                className={styles.giveupButton}
-                onClick={handleGiveUp}
-                disabled={messages.length > 0 && messages[messages.length - 1].isTyping}
-              >
-                🏳️ ギブアップ
-              </button>
-            </div>
-          )}
-          
-          <div className={styles.inputRow}>
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="AIメイドに質問する・推理を話す..."
-              disabled={isCleared || (messages.length > 0 && messages[messages.length - 1].isTyping)}
-            />
-            <button
-              className={`${styles.micButton}${isListening ? ` ${styles.micButtonActive}` : ''}`}
-              onClick={handleVoiceInput}
-              disabled={isCleared || (messages.length > 0 && messages[messages.length - 1].isTyping)}
-              title={isListening ? '録音停止' : '音声入力'}
-            >
-              🎤
-            </button>
-            <button
-              onClick={handleSend}
-              disabled={!input.trim() || isCleared || (messages.length > 0 && messages[messages.length - 1].isTyping)}
-            >
-              送信
-            </button>
-          </div>
-          {isCleared && (
-            <div className={styles.clearMessage}>
-              <h3>【真相】</h3>
-              <p>{mockQuiz.truth}</p>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
