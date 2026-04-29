@@ -43,7 +43,7 @@ function App() {
       "multi-thread/wllama.wasm": wllamaMulti,
     });
     try {
-      const MODEL_URL = 'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q8_0.gguf';
+      const MODEL_URL = 'https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf';
 
       setLoadingProgress('モデルをダウンロード・初期化しています...');
 
@@ -69,19 +69,23 @@ function App() {
   };
 
   const buildSystemPrompt = () =>
-    `あなたは水平思考クイズのゲームマスターであるメイドです。プレイヤーは「若様」です。
-以下の【出題】と【真相】を把握し、プレイヤーの質問に答えてください。
+    `あなたは水平思考クイズのゲームマスターのメイドです。返答は必ず日本語のみで行ってください。
 
-【出題】${mockQuiz.question}
-【真相(絶対に教えないこと)】${mockQuiz.truth}
-【追加情報】${mockQuiz.ai_system_prompt_addition}
-【クリア条件】
-${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
+【問題】${mockQuiz.question}
+【真相・絶対に教えないこと】${mockQuiz.truth}
+【補足】${mockQuiz.ai_system_prompt_addition}
 
-ルール：
-1. 質問には「はい」「いいえ」「関係ありません」をベースに、メイドらしく丁寧に短く答えてください。
-2. 絶対に自分から真相を語ってはいけません。
-3. もしプレイヤーの推理が【クリア条件】をすべて満たした場合のみ、必ず回答の先頭に [CLEAR] という文字をつけてください。それ以外の場合は絶対に [CLEAR] と書かないでください。`;
+【回答ルール】
+プレイヤーの質問を次の基準で分類して答えてください。
+1. 質問の内容が真相と一致する → 「はい」
+2. 質問の内容が真相と一致しない → 「いいえ」
+3. 質問の内容が真相と無関係 → 「関係ありません」
+4. 質問が曖昧で判断できない → 「もう少し詳しく教えていただけますか？」
+返答は1〜2文にとどめ、真相は絶対に明かさないでください。
+
+【クリア判定】
+プレイヤーの発言が以下の条件をすべて満たす推理であれば、返答の先頭に [CLEAR] を付けてください。それ以外の場合は [CLEAR] を絶対に書かないでください。
+${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
 
   // skipLLM / isTyping フラグを除いた LLMMessage に変換
   const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
@@ -137,10 +141,10 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
       setMessages(prev => [...prev, { role: 'assistant', content: '...', isTyping: true }]);
 
       const rawReply = await llm.createChatCompletion(llmMessages, {
-        nPredict: 200,
+        nPredict: 80,
         sampling: {
-          temp: 0.1,
-          top_p: 0.5,
+          temp: 0.5,
+          top_p: 0.9,
         }
       });
 
