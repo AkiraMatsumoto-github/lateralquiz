@@ -1,7 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Wllama } from '@wllama/wllama';
-import wllamaSingle from '@wllama/wllama/esm/single-thread/wllama.wasm?url';
-import wllamaMulti from '@wllama/wllama/esm/multi-thread/wllama.wasm?url';
+import { CreateWebWorkerMLCEngine, MLCEngineInterface } from '@mlc-ai/web-llm';
 import { mockQuiz } from '../lib/mockData';
 import styles from '../styles/App.module.css';
 
@@ -16,7 +14,7 @@ type Message = LLMMessage & {
 };
 
 function App() {
-  const [engine, setEngine] = useState<Wllama | null>(null);
+  const [engine, setEngine] = useState<MLCEngineInterface | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState('');
   
@@ -34,63 +32,68 @@ function App() {
     scrollToBottom();
   }, [messages]);
 
-  // モデルの初期化 (Wllama経由でGGUFを直接ロード)
+  // モデルの初期化 (WebLLM + WebGPU)
   const initModel = async () => {
     setIsLoading(true);
     setLoadingProgress('');
-    const wllama = new Wllama({
-      "single-thread/wllama.wasm": wllamaSingle,
-      "multi-thread/wllama.wasm": wllamaMulti,
-    });
+    const worker = new Worker(new URL('../workers/llmWorker.ts', import.meta.url), { type: 'module' });
     try {
-      const MODEL_URL = 'https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf';
-
-      setLoadingProgress('モデルをダウンロード・初期化しています...');
-
-      await wllama.loadModelFromUrl(MODEL_URL, {
-        progressCallback: ({ loaded, total }) => {
-          const progress = Math.round((loaded / total) * 100);
-          setLoadingProgress(`Loading... ${progress}%`);
-        },
-      });
-
-      setEngine(wllama);
-      setLoadingProgress('準備完了！');
+      const newEngine = await CreateWebWorkerMLCEngine(
+        worker,
+        'Qwen2.5-7B-Instruct-q4f16_1-MLC',
+        {
+          initProgressCallback: (progress) => {
+            setLoadingProgress(progress.text);
+          },
+        }
+      );
+      setEngine(newEngine);
       // skipLLM: true — この挨拶はUI表示専用。LLMの会話履歴には渡さない
       setMessages([{ role: 'assistant', content: '若様、本日の不可解な事件についてお話ししましょうか。何かご質問はございますか？', skipLLM: true }]);
     } catch (error) {
       console.error('Initialization failed:', error);
       setLoadingProgress('エラーが発生しました。再度お試しください。');
-      // 初期化失敗時に Wllama が確保したリソース（Worker・WASM）を解放する
-      await wllama.exit().catch(() => {});
+      worker.terminate(); // 初期化失敗時に Worker を解放
     } finally {
       setIsLoading(false);
     }
   };
 
   const buildSystemPrompt = () =>
-    `あなたは水平思考クイズのゲームマスターのメイドです。返答は必ず日本語のみで行ってください。
+    `あなたは水平思考クイズのゲームマスターのメイドです。必ず日本語で答えてください。
 
-【問題】${mockQuiz.question}
-【真相・絶対に教えないこと】${mockQuiz.truth}
-【補足】${mockQuiz.ai_system_prompt_addition}
+【厳守】回答は必ず以下のいずれか1つのみ。理由・説明・補足は一切付け加えないこと。
+  「はい」「いいえ」「わかりません」「関係ありません」「はい・いいえでご質問ください」
+【例外】挨拶・雑談には短くメイドらしく自然に返してよい。ただし真相に関わる情報は一切含めないこと。
 
-【回答ルール】
-プレイヤーの質問を次の基準で分類して答えてください。
-1. 質問の内容が真相と一致する → 「はい」
-2. 質問の内容が真相と一致しない → 「いいえ」
-3. 質問の内容が真相と無関係 → 「関係ありません」
-4. 質問が曖昧で判断できない → 「もう少し詳しく教えていただけますか？」
-返答は1〜2文にとどめ、真相は絶対に明かさないでください。
+問題:${mockQuiz.question}
+真相(秘密):${mockQuiz.truth}
+補足:${mockQuiz.ai_system_prompt_addition}
 
-【クリア判定】
-プレイヤーの発言が以下の条件をすべて満たす推理であれば、返答の先頭に [CLEAR] を付けてください。それ以外の場合は [CLEAR] を絶対に書かないでください。
+回答手順（必ずこの順で考えてから答えてください）:
+1. 質問の内容を確認する
+2. 真相・補足に直接記載があるか確認する
+3. 直接記載がなければ、真相から論理的に導けるか考える
+   - 例：「他の仲間がスープを作った」→「一人ではなかった」→「誰かと一緒にいた」は全て「はい」
+   - 例：「スープを自分で作っていない」→「誰かが作った」→「その誰かが存在した」は「はい」
+4. 推論できれば「はい」か「いいえ」で答える。
+   - 質問の言葉が真相の表現と完全一致しなくても、意味が同等なら同じとみなす（例：「友人」「仲間」「一緒にいた人」は同義として扱う）
+   - 確信が持てない場合は「いいえ」ではなく「わかりません」を選ぶ
+
+その他のルール:
+・事件と無関係な質問には「関係ありません」と答えてください。
+・「なぜ〜？」「どうして〜？」「〜は何ですか？」など、「はい・いいえ」では答えられない質問にのみ「はい・いいえでご質問ください」と返してください。「〜だった？」「〜ではなかった？」のような疑問形は yes/no で答えられるので「はい・いいえでご質問ください」は使わないこと。
+・真相は絶対に教えないでください。
+
+クリア判定:
+以下の条件をすべて含む推理なら、返答の先頭に [CLEAR] をつけてください。それ以外では [CLEAR] を絶対に書かないでください。
 ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
 
-  // skipLLM / isTyping フラグを除いた LLMMessage に変換
+  // skipLLM / isTyping を除き、直近 10 件に絞って LLMMessage に変換
   const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
     msgs
       .filter(msg => !msg.isTyping && !msg.skipLLM)
+      .slice(-10)
       .map(({ role, content }) => ({
         role: role === 'assistant' ? 'assistant' : ('user' as const),
         content,
@@ -135,21 +138,29 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
     }
   };
 
-  // Wllama 推論実行ラッパー
-  const executeInference = async (llm: Wllama, llmMessages: LLMMessage[]) => {
+  // WebLLM 推論実行ラッパー（ストリーミング）
+  const executeInference = async (llm: MLCEngineInterface, llmMessages: LLMMessage[]) => {
     try {
-      setMessages(prev => [...prev, { role: 'assistant', content: '...', isTyping: true }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: '', isTyping: true }]);
 
-      const rawReply = await llm.createChatCompletion(llmMessages, {
-        nPredict: 80,
-        sampling: {
-          temp: 0.5,
-          top_p: 0.9,
-        }
+      const stream = await llm.chat.completions.create({
+        messages: llmMessages,
+        stream: true,
+        temperature: 0.5,
+        top_p: 0.9,
+        max_tokens: 50,
       });
 
-      let replyContent = rawReply || '';
+      let replyContent = '';
+      for await (const chunk of stream) {
+        replyContent += chunk.choices[0]?.delta.content ?? '';
+        setMessages(prev => [
+          ...prev.slice(0, -1),
+          { role: 'assistant', content: replyContent, isTyping: true },
+        ]);
+      }
 
+      replyContent = replyContent.trim();
       if (replyContent.includes('[CLEAR]')) {
         setIsCleared(true);
         replyContent = replyContent.replace('[CLEAR]', '').trim();
@@ -157,7 +168,7 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
 
       setMessages(prev => [
         ...prev.slice(0, -1),
-        { role: 'assistant', content: replyContent }
+        { role: 'assistant', content: replyContent },
       ]);
     } catch (error) {
       console.error('Chat generation failed:', error);
