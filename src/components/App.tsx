@@ -13,6 +13,28 @@ type Message = LLMMessage & {
   skipLLM?: boolean; // UI表示専用（LLMの会話履歴に含めない）
 };
 
+type SpeechRecognitionInstance = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  onstart: ((ev: Event) => void) | null;
+  onend: ((ev: Event) => void) | null;
+  onerror: ((ev: Event) => void) | null;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+};
+
+type SpeechRecognitionAPI = new () => SpeechRecognitionInstance;
+
+const getSpeechRecognitionAPI = (): SpeechRecognitionAPI | null => {
+  const w = window as Window & {
+    SpeechRecognition?: SpeechRecognitionAPI;
+    webkitSpeechRecognition?: SpeechRecognitionAPI;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+};
+
 function App() {
   const [engine, setEngine] = useState<MLCEngineInterface | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -21,8 +43,10 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isCleared, setIsCleared] = useState(false);
-  
+  const [isListening, setIsListening] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   // チャットを一番下までスクロール
   const scrollToBottom = () => {
@@ -138,6 +162,32 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
     }
   };
 
+  // 音声入力のトグル
+  const handleVoiceInput = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const API = getSpeechRecognitionAPI();
+    if (!API) {
+      alert('お使いのブラウザは音声入力に対応していません。Chrome または Edge をお使いください。');
+      return;
+    }
+    const recognition = new API();
+    recognition.lang = 'ja-JP';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => setIsListening(false);
+    recognition.onresult = (ev) => {
+      const transcript = ev.results[0][0].transcript;
+      setInput(prev => prev ? `${prev}${transcript}` : transcript);
+    };
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
   // WebLLM 推論実行ラッパー（ストリーミング）
   const executeInference = async (llm: MLCEngineInterface, llmMessages: LLMMessage[]) => {
     try {
@@ -237,15 +287,23 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}`;
           )}
           
           <div className={styles.inputRow}>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
               placeholder="AIメイドに質問する・推理を話す..."
               disabled={isCleared || (messages.length > 0 && messages[messages.length - 1].isTyping)}
             />
-            <button 
+            <button
+              className={`${styles.micButton}${isListening ? ` ${styles.micButtonActive}` : ''}`}
+              onClick={handleVoiceInput}
+              disabled={isCleared || (messages.length > 0 && messages[messages.length - 1].isTyping)}
+              title={isListening ? '録音停止' : '音声入力'}
+            >
+              🎤
+            </button>
+            <button
               onClick={handleSend}
               disabled={!input.trim() || isCleared || (messages.length > 0 && messages[messages.length - 1].isTyping)}
             >

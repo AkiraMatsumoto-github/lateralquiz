@@ -192,6 +192,22 @@ body {
   cursor: not-allowed;
 }
 
+.micButton {
+  padding: 0 0.75rem;
+  font-size: 1.1rem;
+  transition: background-color 0.2s;
+}
+
+.micButtonActive {
+  background-color: #C0392B !important;
+  animation: micPulse 1s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
 .clearMessage {
   margin-top: 1rem;
   padding: 1rem;
