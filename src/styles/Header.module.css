@@ -1,6 +1,6 @@
 .header {
   background-color: #2C2422;
-  border-bottom: 2px solid #7B1E2B;
+  border-bottom: 1px solid rgba(179, 139, 77, 0.5);
   display: flex;
   align-items: center;
   padding: 0 1rem;

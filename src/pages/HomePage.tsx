@@ -18,13 +18,10 @@ export default function HomePage() {
   );
 
   return (
-    <div style={{ minHeight: '100vh', background: '#1A1514', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header title="謎解きはブランチの前に" right={settingsButton} />
       <div className={styles.page} style={{ flex: 1, justifyContent: 'flex-start', paddingTop: '1.5rem' }}>
-        <h2 style={{ color: '#B38B4D', fontSize: '0.9rem', alignSelf: 'flex-start', margin: '0 0 0.75rem' }}>
-          ■ 未解決の事件
-        </h2>
-        {/* Phase 3 で Supabase から問題一覧を取得する */}
+        <h2 className={styles.sectionTitle}>■ 未解決の事件</h2>
         <Link to={`/quiz/${mockQuiz.id}`} className={styles.card}>
           <div style={{ fontSize: '0.8rem', color: '#B38B4D', marginBottom: '0.3rem' }}>
             難易度: {'★'.repeat(mockQuiz.difficulty)}{'☆'.repeat(3 - mockQuiz.difficulty)}

@@ -5,6 +5,8 @@
   align-items: center;
   justify-content: center;
   background-color: #1A1514;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 5 L55 30 L30 55 L5 30 Z' fill='none' stroke='%23231A18' stroke-width='0.8'/%3E%3Ccircle cx='30' cy='30' r='2' fill='%23231A18'/%3E%3Ccircle cx='0' cy='30' r='1.2' fill='%23231A18'/%3E%3Ccircle cx='60' cy='30' r='1.2' fill='%23231A18'/%3E%3Ccircle cx='30' cy='0' r='1.2' fill='%23231A18'/%3E%3Ccircle cx='30' cy='60' r='1.2' fill='%23231A18'/%3E%3C/svg%3E");
+  background-size: 60px 60px;
   color: #E8E3D9;
   font-family: 'Noto Serif JP', serif, 'Yu Mincho', sans-serif;
   padding: 2rem;
@@ -21,16 +23,85 @@
 .subtitle {
   color: #9E9589;
   font-size: 0.95rem;
-  margin: 0 0 2rem;
+  margin: 0 0 1.5rem;
+  text-align: center;
 }
 
+/* ── 装飾ボックス（プロローグ台詞など） ── */
+.quoteBox {
+  position: relative;
+  background-color: #2C2422;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M14,2 L2,2 L2,14' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='2' cy='2' r='2' fill='%23B38B4D'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2,2 L14,2 L14,14' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='2' r='2' fill='%23B38B4D'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2,2 L2,14 L14,14' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='2' cy='14' r='2' fill='%23B38B4D'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2,14 L14,14 L14,2' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%23B38B4D'/%3E%3C/svg%3E");
+  background-position: top 3px left 3px, top 3px right 3px, bottom 3px left 3px, bottom 3px right 3px;
+  background-size: 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+  background-repeat: no-repeat;
+  border: 1px solid #B38B4D;
+  padding: 1.5rem 2rem;
+  margin-bottom: 2rem;
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+  line-height: 1.8;
+  color: #E8E3D9;
+  box-sizing: border-box;
+}
+
+.quoteBox::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(179, 139, 77, 0.35);
+  pointer-events: none;
+}
+
+/* ── ローディングバー ── */
+.progressTrack {
+  width: 100%;
+  max-width: 360px;
+  background: #2C2422;
+  border: 1px solid rgba(179, 139, 77, 0.3);
+  border-radius: 2px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #7B1E2B, #B38B4D);
+  transition: width 0.4s ease;
+}
+
+.progressText {
+  color: #9E9589;
+  font-size: 0.8rem;
+  margin: 0;
+  min-height: 1.2em;
+  text-align: center;
+}
+
+/* ── セクションタイトル ── */
+.sectionTitle {
+  color: #B38B4D;
+  font-size: 0.85rem;
+  align-self: flex-start;
+  margin: 0 0 0.75rem;
+  font-weight: normal;
+  letter-spacing: 0.05em;
+}
+
+/* ── ボタン ── */
 .button {
   background-color: #7B1E2B;
   color: #fff;
   border: 1px solid #B38B4D;
   padding: 0.8rem 2rem;
   font-size: 1rem;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   font-family: inherit;
   text-decoration: none;
@@ -40,7 +111,7 @@
 }
 
 .button:hover {
-  box-shadow: 0 0 8px rgba(179, 139, 77, 0.5);
+  box-shadow: 0 0 12px rgba(179, 139, 77, 0.5);
 }
 
 .buttonSecondary {
@@ -49,7 +120,7 @@
   border: 1px solid #B38B4D;
   padding: 0.6rem 1.5rem;
   font-size: 0.9rem;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   font-family: inherit;
   text-decoration: none;
@@ -62,22 +133,42 @@
   background-color: rgba(179, 139, 77, 0.1);
 }
 
+/* ── クイズカード ── */
 .card {
+  position: relative;
   background-color: #2C2422;
-  border: 1px solid #3D2E2C;
-  border-radius: 8px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M14,2 L2,2 L2,14' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='2' cy='2' r='2' fill='%23B38B4D'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2,2 L14,2 L14,14' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='2' r='2' fill='%23B38B4D'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2,2 L2,14 L14,14' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='2' cy='14' r='2' fill='%23B38B4D'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2,14 L14,14 L14,2' fill='none' stroke='%23B38B4D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%23B38B4D'/%3E%3C/svg%3E");
+  background-position: top 3px left 3px, top 3px right 3px, bottom 3px left 3px, bottom 3px right 3px;
+  background-size: 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+  background-repeat: no-repeat;
+  border: 1px solid rgba(179, 139, 77, 0.4);
+  border-radius: 2px;
   padding: 1rem 1.5rem;
   width: 100%;
   max-width: 400px;
   margin: 0.5rem 0;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
   text-decoration: none;
   color: #E8E3D9;
   display: block;
+  box-sizing: border-box;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(179, 139, 77, 0.2);
+  pointer-events: none;
 }
 
 .card:hover {
   border-color: #B38B4D;
+  box-shadow: 0 0 12px rgba(179, 139, 77, 0.2);
 }
