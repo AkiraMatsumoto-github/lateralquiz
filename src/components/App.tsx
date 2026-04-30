@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { LightbulbIcon, FlagIcon, MicrophoneIcon, MicrophoneSlashIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react';
 import type { MLCEngineInterface } from '@mlc-ai/web-llm';
 import { mockQuiz } from '../lib/mockData';
 import { useEngine } from '../contexts/EngineContext';
+import Header from './Header';
 import styles from '../styles/App.module.css';
 
 type LLMMessage = {
@@ -36,32 +39,8 @@ const getSpeechRecognitionAPI = (): SpeechRecognitionAPI | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-function App() {
-  const { engine, isLoading, loadingProgress } = useEngine();
-
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [isCleared, setIsCleared] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-
-  // エンジン準備完了時に初回挨拶を表示
-  useEffect(() => {
-    if (engine && messages.length === 0) {
-      setMessages([{ role: 'assistant', content: '若様、本日の不可解な事件についてお話ししましょうか。何かご質問はございますか？', skipLLM: true }]);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine]);
-
-  // チャットを一番下までスクロール
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const buildSystemPrompt = () =>
-    `あなたは水平思考クイズのゲームマスターのメイドです。必ず日本語で答えてください。
+const buildSystemPrompt = () =>
+  `あなたは水平思考クイズのゲームマスターのメイドです。必ず日本語で答えてください。
 
 問題:${mockQuiz.question}
 真相(秘密):${mockQuiz.truth}
@@ -94,15 +73,53 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
 ・「なぜ〜？」「どうして〜？」「〜は何ですか？」など、「はい・いいえ」では答えられない質問にのみ「はい・いいえでご質問ください」と返してください。「〜だった？」「〜ではなかった？」のような疑問形は yes/no で答えられるので「はい・いいえでご質問ください」は使わないこと。
 ・真相は絶対に教えないでください。`;
 
-  // skipLLM / isTyping を除き、直近 10 件に絞って LLMMessage に変換
-  const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
-    msgs
-      .filter(msg => !msg.isTyping && !msg.skipLLM)
-      .slice(-10)
-      .map(({ role, content }) => ({
-        role: role === 'assistant' ? 'assistant' : ('user' as const),
-        content,
-      }));
+// skipLLM / isTyping を除き、直近 10 件に絞って LLMMessage に変換
+const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
+  msgs
+    .filter(msg => !msg.isTyping && !msg.skipLLM)
+    .slice(-10)
+    .map(({ role, content }) => ({
+      role: role === 'assistant' ? 'assistant' : ('user' as const),
+      content,
+    }));
+
+function App() {
+  const { engine, isLoading, loadingProgress } = useEngine();
+  const navigate = useNavigate();
+
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isCleared, setIsCleared] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wasTypingRef = useRef(false);
+  const greetingShownRef = useRef(false);
+
+  const isTyping = messages.length > 0 && messages[messages.length - 1].isTyping === true;
+
+  // エンジン準備完了時に初回挨拶を表示
+  useEffect(() => {
+    if (engine && !greetingShownRef.current) {
+      greetingShownRef.current = true;
+      setMessages([{ role: 'assistant', content: '若様、本日の不可解な事件についてお話ししましょうか。何かご質問はございますか？', skipLLM: true }]);
+    }
+  }, [engine]);
+
+  // チャットを一番下までスクロール
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // isTyping が true→false になったタイミングでフォーカスを戻す
+  useEffect(() => {
+    if (wasTypingRef.current && !isTyping) {
+      inputRef.current?.focus();
+    }
+    wasTypingRef.current = isTyping;
+  }, [isTyping]);
 
   // 質問の送信
   const handleSend = async () => {
@@ -135,6 +152,13 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
     await executeInference(engine, llmMessages, { maxTokens: 200, skipLLM: true });
   };
 
+  // ホームへ戻る（ゲーム開始後は確認ダイアログ）
+  const handleBack = () => {
+    const gameStarted = messages.some(m => m.role === 'user');
+    if (gameStarted && !window.confirm('ゲームを中断してホームへ戻りますか？')) return;
+    navigate('/home');
+  };
+
   // ギブアップ
   const handleGiveUp = () => {
     if (window.confirm('本当にあきらめて真相を見ますか？')) {
@@ -159,7 +183,7 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => { setIsListening(false); inputRef.current?.focus(); };
     recognition.onerror = () => setIsListening(false);
     recognition.onresult = (ev) => {
       const transcript = ev.results[0][0].transcript;
@@ -214,16 +238,11 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
     }
   };
 
-  const isTyping = messages.length > 0 && messages[messages.length - 1].isTyping;
-
   return (
     <div className={styles.appContainer}>
-      <header className={styles.header}>
-        <h1>謎解きはブランチの前に (PoC)</h1>
-      </header>
+      <Header title={mockQuiz.title} onBack={handleBack} />
 
       <div className={styles.quizPanel}>
-        <h2>【問題】 {mockQuiz.title}</h2>
         <p className={styles.questionText}>{mockQuiz.question}</p>
       </div>
 
@@ -236,12 +255,17 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
           </div>
         )}
         <div className={styles.chatHistory}>
-          {messages.map((msg, idx) => (
-            <div key={idx} className={`${styles.chatBubble} ${msg.role === 'user' ? styles.user : styles.assistant}`}>
-              <span className={styles.speaker}>{msg.role === 'user' ? '若様' : 'メイド'}:</span>
-              <p className={styles.content}>{msg.content}</p>
-            </div>
-          ))}
+          {messages.map((msg, idx) => {
+            const isUser = msg.role === 'user';
+            return (
+              <div key={idx} className={isUser ? styles.messageWrapperUser : styles.messageWrapperAssistant}>
+                <span className={styles.speaker}>{isUser ? '若様' : 'メイド'}</span>
+                <div className={`${styles.chatBubble} ${isUser ? styles.user : styles.assistant}`}>
+                  <p className={styles.content}>{msg.content}</p>
+                </div>
+              </div>
+            );
+          })}
           <div ref={messagesEndRef} />
         </div>
       </div>
@@ -254,41 +278,48 @@ ${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
               onClick={handleHint}
               disabled={isTyping}
             >
-              💡 ヒントをもらう
+              <LightbulbIcon size={16} weight="regular" /> ヒントをもらう
             </button>
             <button
               className={styles.giveupButton}
               onClick={handleGiveUp}
               disabled={isTyping}
             >
-              🏳️ ギブアップ
+              <FlagIcon size={16} weight="regular" /> 回答をみる
             </button>
           </div>
         )}
 
         <div className={styles.inputRow}>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder="AIメイドに質問する・推理を話す..."
-            disabled={isCleared || isTyping}
-          />
           <button
             className={`${styles.micButton}${isListening ? ` ${styles.micButtonActive}` : ''}`}
             onClick={handleVoiceInput}
             disabled={isCleared || isTyping}
             title={isListening ? '録音停止' : '音声入力'}
           >
-            🎤
+            {isListening
+              ? <MicrophoneSlashIcon size={18} weight="regular" />
+              : <MicrophoneIcon size={18} weight="regular" />}
           </button>
-          <button
-            onClick={handleSend}
-            disabled={!input.trim() || isCleared || isTyping}
-          >
-            送信
-          </button>
+          <div className={styles.inputWrapper}>
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+              placeholder="AIメイドに質問する・推理を話す..."
+              disabled={isCleared || isTyping}
+            />
+            <button
+              className={styles.sendButton}
+              onClick={handleSend}
+              disabled={!input.trim() || isCleared || isTyping}
+              title="送信"
+            >
+              <PaperPlaneTiltIcon size={18} weight="fill" />
+            </button>
+          </div>
         </div>
         {isCleared && (
           <div className={styles.clearMessage}>
