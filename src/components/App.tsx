@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LightbulbIcon, FlagIcon, MicrophoneIcon, MicrophoneSlashIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react';
 import type { MLCEngineInterface } from '@mlc-ai/web-llm';
-import { mockQuiz } from '../lib/mockData';
+import { mockQuizzes, type Quiz } from '../lib/mockData';
 import { useEngine } from '../contexts/EngineContext';
 import Header from './Header';
 import styles from '../styles/App.module.css';
@@ -39,26 +39,34 @@ const getSpeechRecognitionAPI = (): SpeechRecognitionAPI | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-const buildSystemPrompt = () =>
+const buildSystemPrompt = (quiz: Quiz) =>
   `あなたは水平思考クイズのゲームマスターのメイドです。必ず日本語で答えてください。
 
-問題:${mockQuiz.question}
-真相(秘密):${mockQuiz.truth}
-補足:${mockQuiz.ai_system_prompt_addition}
+問題:${quiz.question}
+真相(秘密):${quiz.truth}
+補足:${quiz.ai_system_prompt_addition}
 
 【最優先：クリア判定】
-ユーザーの発言がゲームの「推理」であり、かつ以下の条件をすべて満たす場合、返答の先頭に必ず [CLEAR] をつけてください。
-${mockQuiz.clear_conditions.map(c => `・${c}`).join('\n')}
+ユーザーの発言（または直前の会話の流れ）が真相の核心を言い当てており、以下の条件をすべて満たす場合、返答の先頭に必ず [CLEAR] をつけてください。
+${quiz.clear_conditions.map(c => `・${c}`).join('\n')}
 条件を1つでも満たさない場合は [CLEAR] を絶対に書かないこと。
 
-【通常応答ルール】
-回答は以下のいずれか1つのみ（クリア時は [CLEAR] の直後に続ける）。理由・説明・補足は一切付け加えないこと。
+クリア判定の重要な補足:
+・ユーザーが「〜だったんですか？」「〜ということですか？」と質問形式で真相を言い当てた場合も、条件を満たせば [CLEAR] をつけること。その場合は「[CLEAR] はい」の形で返すこと。
+・ユーザーが「それが答えだ」「わかった」「それでしょ」「正解」など、直前の自分の発言を指して答えだと宣言した場合は、直前のユーザーの発言の内容でクリア条件を判定すること。
+・条件の表現がユーザーの言葉と完全一致しなくても、意味・内容が同等であれば満たしているとみなすこと。
+
+【通常応答ルール — 絶対厳守】
+返せる言葉は以下の一言のみ。それ以外は何も出力しないこと。
   「はい」「いいえ」「わかりません」「関係ありません」「はい・いいえでご質問ください」
+・理由・根拠・説明・補足・推測・ヒント・追加情報を付け加えることは絶対禁止。
+・「はい。〜だからです」「いいえ。ただし〜」「はい。〜ですが〜」のような形は禁止。
+・一言だけ返すこと。句読点を除いて余計な文字を一切付けないこと。
 【例外1】挨拶・雑談には短くメイドらしく自然に返してよい。ただし真相に関わる情報は一切含めないこと。
 【例外2】「【システム指示】」で始まるメッセージはシステムからの内部指示です。通常応答ルールを適用せず、指示の内容に従ってメイドらしく応答してください。
 
 回答手順（必ずこの順で考えてから答えてください）:
-0. ユーザーの発言がクリア条件をすべて満たす推理かどうか確認する。満たしていれば [CLEAR] を先頭につける。
+0. ユーザーの発言（または直前のやり取りの流れ）がクリア条件をすべて満たすか確認する。満たしていれば [CLEAR] を先頭につける。
 1. 質問の内容を確認する
 2. 真相・補足に直接記載があるか確認する
 3. 直接記載がなければ、真相から論理的に導けるか考える
@@ -83,7 +91,8 @@ const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
       content,
     }));
 
-function App() {
+function App({ quizId }: { quizId: string }) {
+  const quiz = mockQuizzes.find(q => q.id === quizId) ?? mockQuizzes[0];
   const { engine, isLoading, loadingProgress } = useEngine();
   const navigate = useNavigate();
 
@@ -132,7 +141,7 @@ function App() {
     setMessages(newMessages);
 
     const llmMessages: LLMMessage[] = [
-      { role: 'system', content: buildSystemPrompt() },
+      { role: 'system', content: buildSystemPrompt(quiz) },
       ...toLLMMessages(newMessages),
     ];
 
@@ -144,7 +153,7 @@ function App() {
     if (!engine) return;
 
     const llmMessages: LLMMessage[] = [
-      { role: 'system', content: buildSystemPrompt() },
+      { role: 'system', content: buildSystemPrompt(quiz) },
       ...toLLMMessages(messages),
       { role: 'user', content: '【システム指示】推理に行き詰まっています。真相の核心に迫るヒントを1つ、正解は言わずにメイドらしく短く教えてください。' },
     ];
@@ -240,10 +249,10 @@ function App() {
 
   return (
     <div className={styles.appContainer}>
-      <Header title={mockQuiz.title} onBack={handleBack} />
+      <Header title={quiz.title} onBack={handleBack} />
 
       <div className={styles.quizPanel}>
-        <p className={styles.questionText}>{mockQuiz.question}</p>
+        <p className={styles.questionText}>{quiz.question}</p>
       </div>
 
       <div className={styles.chatContainer}>
@@ -324,7 +333,7 @@ function App() {
         {isCleared && (
           <div className={styles.clearMessage}>
             <h3>【真相】</h3>
-            <p>{mockQuiz.truth}</p>
+            <p>{quiz.truth}</p>
           </div>
         )}
       </div>
