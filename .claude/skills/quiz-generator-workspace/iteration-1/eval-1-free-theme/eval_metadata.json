@@ -1,0 +1,32 @@
+{
+  "eval_id": 1,
+  "eval_name": "free-theme",
+  "prompt": "lateralquiz用に新しいクイズを1つ作って。テーマは自由でいいよ。",
+  "assertions": [
+    {
+      "text": "全7フィールド（id, title, difficulty, question, truth, ai_system_prompt_addition, clear_conditions）が出力に含まれている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "ai_system_prompt_additionに【】形式の見出しが1つ以上含まれている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "clear_conditionsが配列形式で2〜3個の要素を持つ",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "TypeScriptオブジェクトリテラル形式で出力されている（mockData.tsに貼り付け可能な形）",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "question・truth・ai_system_prompt_additionがすべて日本語で書かれている",
+      "passed": null,
+      "evidence": null
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "eval_id": 2,
+  "eval_name": "doctor-theme",
+  "prompt": "医者が主人公のウミガメのスープ問題を作ってほしい。難易度は高めで。",
+  "assertions": [
+    {
+      "text": "全7フィールド（id, title, difficulty, question, truth, ai_system_prompt_addition, clear_conditions）が出力に含まれている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "ai_system_prompt_additionに【】形式の見出しが1つ以上含まれている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "clear_conditionsが配列形式で2〜3個の要素を持つ",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "difficulty が 3 に設定されている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "医者・医療に関連するテーマが question または truth に含まれている",
+      "passed": null,
+      "evidence": null
+    }
+  ]
+}

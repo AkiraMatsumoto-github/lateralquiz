@@ -1,0 +1,32 @@
+{
+  "eval_id": 3,
+  "eval_name": "daily-scene",
+  "prompt": "日常的な場面（コンビニ・駅・職場など）を舞台にした、簡単めのクイズを作って。mockData.tsに追加するやつ。",
+  "assertions": [
+    {
+      "text": "全7フィールド（id, title, difficulty, question, truth, ai_system_prompt_addition, clear_conditions）が出力に含まれている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "ai_system_prompt_additionに【】形式の見出しが1つ以上含まれている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "clear_conditionsが配列形式で2〜3個の要素を持つ",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "difficulty が 1 に設定されている",
+      "passed": null,
+      "evidence": null
+    },
+    {
+      "text": "コンビニ・駅・職場など日常的な場所が舞台になっている",
+      "passed": null,
+      "evidence": null
+    }
+  ]
+}

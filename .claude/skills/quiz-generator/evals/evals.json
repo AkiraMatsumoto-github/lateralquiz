@@ -1,0 +1,23 @@
+{
+  "skill_name": "quiz-generator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "lateralquiz用に新しいクイズを1つ作って。テーマは自由でいいよ。",
+      "expected_output": "TypeScriptオブジェクトリテラル形式のクイズデータ。id, title, difficulty, question, truth, ai_system_prompt_addition, clear_conditionsの全フィールドが含まれており、mockData.tsにそのまま貼り付けられる状態。questionが不可解な状況を提示し、truthがそれを論理的に説明し、ai_system_prompt_additionが【見出し】付きの詳細ファクトで構成されている。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "医者が主人公のウミガメのスープ問題を作ってほしい。難易度は高めで。",
+      "expected_output": "difficulty: 3 のクイズデータ。医療・医者に関連するテーマで、表面上は不可解な行動や状況が描かれ、真相に医者の職業的知識・行動が絡む。全フィールド完備のTypeScriptオブジェクト。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "日常的な場面（コンビニ・駅・職場など）を舞台にした、簡単めのクイズを作って。mockData.tsに追加するやつ。",
+      "expected_output": "difficulty: 1 のクイズデータ。日常的な場所・状況が舞台。questionが短くてキャッチーで、truthが「言われてみれば確かに」と感じさせる意外性のある説明。全フィールド完備。",
+      "files": []
+    }
+  ]
+}
