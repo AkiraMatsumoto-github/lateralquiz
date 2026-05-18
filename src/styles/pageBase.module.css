@@ -133,6 +133,14 @@
   background-color: rgba(179, 139, 77, 0.1);
 }
 
+/* ── コンテンツ幅ラッパー（max-width: 600px / QuizPage の .appContainer と統一） ── */
+.contentWrapper {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+}
+
 /* ── クイズカード ── */
 .card {
   position: relative;
@@ -149,7 +157,6 @@
   border-radius: 2px;
   padding: 1rem 1.5rem;
   width: 100%;
-  max-width: 400px;
   margin: 0.5rem 0;
   text-align: left;
   cursor: pointer;

@@ -8,7 +8,9 @@ AI をゲームマスターとした水平思考クイズ（ウミガメのス�
 
 ## スクリーンショット
 
-> *(準備中)*
+| プロローグ | クイズ一覧 | ゲーム画面 |
+|:---:|:---:|:---:|
+| ![プロローグ](public/screenshots/prologue.png) | ![クイズ一覧](public/screenshots/home.png) | ![ゲーム画面](public/screenshots/quiz-chat.png) |
 
 ---
 

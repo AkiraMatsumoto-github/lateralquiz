@@ -268,7 +268,7 @@ function App({ quizId }: { quizId: string }) {
             const isUser = msg.role === 'user';
             return (
               <div key={idx} className={isUser ? styles.messageWrapperUser : styles.messageWrapperAssistant}>
-                <span className={styles.speaker}>{isUser ? '若様' : 'メイド'}</span>
+                <span className={styles.speaker}>{isUser ? 'あなた' : 'メイド'}</span>
                 <div className={`${styles.chatBubble} ${isUser ? styles.user : styles.assistant}`}>
                   <p className={styles.content}>{msg.content}</p>
                 </div>
