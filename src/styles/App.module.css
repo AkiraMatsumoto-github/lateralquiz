@@ -68,13 +68,6 @@ body {
   height: 100%;
 }
 
-.progressText {
-  margin-top: 1rem;
-  font-size: 0.9rem;
-  color: #9E9589;
-  text-align: center;
-}
-
 .chatHistory {
   display: flex;
   flex-direction: column;

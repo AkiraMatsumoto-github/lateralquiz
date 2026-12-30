@@ -5,6 +5,7 @@ import type { MLCEngineInterface } from '@mlc-ai/web-llm';
 import { mockQuizzes, type Quiz } from '../lib/mockData';
 import { useEngine } from '../contexts/EngineContext';
 import Header from './Header';
+import ModelLoader from './ModelLoader';
 import styles from '../styles/App.module.css';
 
 type LLMMessage = {
@@ -93,7 +94,7 @@ const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
 
 function App({ quizId }: { quizId: string }) {
   const quiz = mockQuizzes.find(q => q.id === quizId) ?? mockQuizzes[0];
-  const { engine, isLoading, loadingProgress } = useEngine();
+  const { engine } = useEngine();
   const navigate = useNavigate();
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -258,9 +259,7 @@ function App({ quizId }: { quizId: string }) {
       <div className={styles.chatContainer}>
         {!engine && (
           <div className={styles.initPanel}>
-            <p className={styles.progressText}>
-              {isLoading ? (loadingProgress || 'AIモデル準備中...') : 'AIモデルを初期化しています...'}
-            </p>
+            <ModelLoader />
           </div>
         )}
         <div className={styles.chatHistory}>

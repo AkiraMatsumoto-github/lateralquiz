@@ -6,9 +6,9 @@ export default function LoginPage() {
     <div className={styles.page}>
       <h1 className={styles.title}>謎解きはブランチの前に</h1>
       <p className={styles.subtitle}>AI Game Master</p>
-      {/* Phase 4 で Supabase Google 認証に置き換え */}
+      {/* Phase 4 で Supabase Google 認証を追加 */}
       <Link to="/prologue" className={styles.button}>
-        G &nbsp; Googleでログイン
+        はじめる
       </Link>
     </div>
   );
