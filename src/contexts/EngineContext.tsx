@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from 'react';
 import { CreateWebWorkerMLCEngine, type MLCEngineInterface } from '@mlc-ai/web-llm';
+import { getUnsupportedReason } from '../lib/deviceSupport';
 
 type EngineState = {
   engine: MLCEngineInterface | null;
   isLoading: boolean;
   loadingProgress: string;
   loadingProgressValue: number; // 0〜1
+  unsupportedReason: string | null; // 非対応端末のとき、その理由
   initModel: () => Promise<void>;
 };
 
@@ -16,6 +18,7 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState('');
   const [loadingProgressValue, setLoadingProgressValue] = useState(0);
+  const [unsupportedReason, setUnsupportedReason] = useState<string | null>(null);
   const initCalledRef = useRef(false);
 
   const initModel = async () => {
@@ -23,6 +26,17 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     initCalledRef.current = true;
     setIsLoading(true);
     setLoadingProgress('');
+    setLoadingProgressValue(0);
+
+    // 非対応の端末で大容量のダウンロードを始めないよう、先に確認する
+    const reason = await getUnsupportedReason();
+    if (reason) {
+      setUnsupportedReason(reason);
+      setIsLoading(false);
+      initCalledRef.current = false;
+      return;
+    }
+
     const worker = new Worker(new URL('../workers/llmWorker.ts', import.meta.url), { type: 'module' });
     try {
       const newEngine = await CreateWebWorkerMLCEngine(
@@ -42,12 +56,12 @@ export function EngineProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    initModel();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // ダウンロードは始めず、対応端末かどうかだけを調べる
+    getUnsupportedReason().then(setUnsupportedReason);
   }, []);
 
   return (
-    <EngineContext.Provider value={{ engine, isLoading, loadingProgress, loadingProgressValue, initModel }}>
+    <EngineContext.Provider value={{ engine, isLoading, loadingProgress, loadingProgressValue, unsupportedReason, initModel }}>
       {children}
     </EngineContext.Provider>
   );

@@ -84,6 +84,25 @@
   text-align: center;
 }
 
+/* ── AI モデルの読み込み ── */
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 360px;
+  margin-bottom: 1.5rem;
+}
+
+.loaderNotice {
+  color: #E8E3D9;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  max-width: 360px;
+  margin: 0 0 1.5rem;
+  text-align: center;
+}
+
 /* ── セクションタイトル ── */
 .sectionTitle {
   color: #B38B4D;

@@ -1,12 +1,8 @@
 import { Link } from 'react-router-dom';
-import { useEngine } from '../contexts/EngineContext';
+import ModelLoader from '../components/ModelLoader';
 import styles from '../styles/pageBase.module.css';
 
 export default function ProloguePage() {
-  const { engine, isLoading, loadingProgress } = useEngine();
-
-  const isReady = !!engine;
-
   return (
     <div className={styles.page}>
       <p className={styles.subtitle}>夜の洋館。メイドが静かに紅茶をテーブルに置いた。</p>
@@ -17,19 +13,9 @@ export default function ProloguePage() {
         </p>
       </div>
 
-      <div style={{ width: '100%', maxWidth: '360px', marginBottom: '1.5rem' }}>
-        <div className={styles.progressTrack}>
-          <div
-            className={styles.progressFill}
-            style={{ width: isReady ? '100%' : isLoading ? '60%' : '0%' }}
-          />
-        </div>
-        <p className={styles.progressText}>
-          {isReady ? 'AIメイド準備完了' : loadingProgress || (isLoading ? 'AIモデル準備中...' : '初回のみ約5GBのダウンロードが発生します')}
-        </p>
-      </div>
+      <ModelLoader />
 
-      <Link to="/home" className={styles.button}>開始する</Link>
+      <Link to="/home" className={styles.buttonSecondary}>事件を選ぶ</Link>
     </div>
   );
 }
