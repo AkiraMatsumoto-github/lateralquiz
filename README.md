@@ -1,145 +1,126 @@
 # 謎解きはブランチの前に
 
-AI をゲームマスターとした水平思考クイズ（ウミガメのスープ）Web アプリ。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![React](https://img.shields.io/badge/React-19-149eca.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6.svg)
+![WebLLM](https://img.shields.io/badge/WebLLM-WebGPU-8a2be2.svg)
 
-ユーザーが「はい／いいえ」で答えられる質問を投げかけ、隠された真相を推理します。LLM はすべてブラウザ内で動作するため、**サーバーへの AI リクエストは一切発生しません**。
+**AI のメイドが出題者になる、1 人で遊べる「ウミガメのスープ」。**
 
----
+不可解な事件について質問すると、メイドが「はい」「いいえ」で答えます。質問を重ねて真相を言い当てればクリアです。
+AI は**あなたの PC のブラウザの中**で動くので、AI サービスの契約も API キーも要りません。
 
-## スクリーンショット
-
-| プロローグ | クイズ一覧 | ゲーム画面 |
+| プロローグ | 事件を選ぶ | 質問して推理する |
 |:---:|:---:|:---:|
-| ![プロローグ](public/screenshots/prologue.png) | ![クイズ一覧](public/screenshots/home.png) | ![ゲーム画面](public/screenshots/quiz-chat.png) |
+| ![プロローグ画面](public/screenshots/prologue.png) | ![クイズ一覧画面](public/screenshots/home.png) | ![メイドに質問している画面](public/screenshots/quiz-chat.png) |
 
----
+> 開発中の試作版（PoC）です。公開デモはないため、[手元で動かして](#手元で動かす)遊びます。
 
-## 特徴
+## ウミガメのスープとは
 
-- **エッジ AI 推論**: WebLLM（`@mlc-ai/web-llm`）+ WebGPU でブラウザ内推論。API コストゼロ、プライバシー完全保護
-- **Web Worker 分離**: LLM 推論を Web Worker で実行し、メインスレッドのフリーズを防止
-- **マルチクイズ対応**: ホーム画面から複数のシナリオを選択可能
-- **収録クイズ 5 問**: 「閉ざされた部屋のスープ」「銃を突きつけられた男」など定番シナリオを収録
+一見すると筋の通らない出来事について、「はい」か「いいえ」で答えられる質問を重ね、隠された真相を突き止める推理ゲームです。水平思考クイズとも呼ばれます。
 
----
+> **例題**: 10 階に住んでいる男は、外出するときはエレベーターで 1 階まで降りる。しかし帰宅するときは、晴れた日は 6 階で降りて階段を使い、雨の日だけ 10 階まで直接エレベーターで帰る。なぜか？
 
-## 動作要件
+本来は、真相を知っていて質問に答える「出題者」が必要です。このアプリでは AI がその役を務めるので、1 人でも、好きなときに遊べます。
 
-| 要件 | 詳細 |
+## 遊び方
+
+1. 事件を選ぶ。難易度 ★〜★★★ の 10 問があります。
+2. 「事故死ですか？」のように、はい・いいえで答えられる質問をする。
+3. 真相が見えたら、推理をそのまま書いて送る。核心を突いていればクリアになり、真相が表示されます。
+
+行き詰まったら「ヒントをもらう」、あきらめるときは「回答をみる」を押します。質問はマイクでも入力できます。
+
+## 動作環境
+
+| 項目 | 必要なもの |
 |---|---|
-| ブラウザ | WebGPU 対応ブラウザ（Chrome 113+ / Edge 113+ 推奨） |
-| VRAM | 約 5 GB（Qwen2.5-7B モデル使用時） |
-| プラットフォーム | **PC のみ**（WebGPU の制約によりスマホ非対応） |
+| 端末 | PC（スマートフォンは非対応） |
+| ブラウザ | WebGPU が使える最新の Chrome または Edge |
+| GPU | 空き VRAM 約 5 GB。WebGPU の `shader-f16` に対応していること |
+| 初回の通信 | AI モデル約 4.3 GB のダウンロード |
 
-> **初回アクセス時**、WebLLM のモデルデータ（約 5 GB）がブラウザの IndexedDB にダウンロードされます。2 回目以降はキャッシュが使われます。
+モデルはブラウザに保存され、2 回目からは保存済みのものを読み込みます。
 
----
+## 手元で動かす
 
-## 技術スタック
-
-| レイヤー | 技術 |
-|---|---|
-| フロントエンド | React 19 + TypeScript + Vite |
-| ルーティング | React Router v7 |
-| スタイリング | CSS Modules |
-| エッジ AI | WebLLM (`@mlc-ai/web-llm`) + WebGPU |
-| AI Worker | Web Worker (`src/workers/llmWorker.ts`) |
-| 使用モデル | `Qwen2.5-7B-Instruct-q4f16_1-MLC` |
-| バックエンド | 未実装（Phase 4 で Supabase を追加予定） |
-
----
-
-## セットアップ
-
-Node.js と npm が必要です。
+[Node.js](https://nodejs.org/) 20.19 以上（20 系）、または 22.12 以上が必要です。
 
 ```bash
-# リポジトリをクローン
-git clone <this-repo>
+git clone https://github.com/AkiraMatsumoto-github/lateralquiz.git
 cd lateralquiz
-
-# 依存関係インストール
 npm install
-
-# 開発サーバー起動
 npm run dev
 ```
 
-ブラウザで `http://localhost:5173/` を開いてください。
+http://localhost:5173 を開くと、AI モデルの読み込みが始まります。最初の画面の「Googleでログイン」は見た目だけで、アカウントがなくても押せば先へ進めます。
 
-```bash
-# 型チェック
-npx tsc --noEmit
+## 仕組み
 
-# プロダクションビルド
-npm run build
+```mermaid
+flowchart LR
+  U[あなたの質問] --> P["指示文を組み立てる<br/>問題・真相・クリア条件・直近の会話"]
+  subgraph B[ブラウザの中]
+    P --> W["Web Worker<br/>WebLLM + WebGPU"]
+    W --> J{"返答に [CLEAR] があるか"}
+    J -->|ない| A[はい・いいえなどを表示]
+    J -->|ある| C[クリア・真相を表示]
+  end
+  H[(モデルの配布元)] -.->|初回だけ| W
 ```
 
----
+- **推論はブラウザの中だけで行う。** [WebLLM](https://github.com/mlc-ai/web-llm) で Qwen2.5-7B を動かします。推論用のサーバーがないため、遊ぶたびの API 料金はかかりません。
+- **画面を止めない。** 重い推論は Web Worker に分け、返答は生成された分から順に表示します。
+- **言い回しが違っても正解にできる。** 真相との文字の一致ではなく、問題ごとのクリア条件を意味として満たすかを AI が判断し、満たせば返答に `[CLEAR]` を付けます。
 
-## ディレクトリ構成
+| 区分 | 技術 |
+|---|---|
+| 画面 | React 19、TypeScript、Vite、React Router 7、CSS Modules |
+| AI | WebLLM、WebGPU、`Qwen2.5-7B-Instruct-q4f16_1-MLC` |
+| 音声入力 | Web Speech API |
 
-```
-src/
-  components/
-    App.tsx              # メインコンポーネント（ルーティング・ゲームロジック）
-    Header.tsx           # 共通ヘッダー
-    GlobalLoadingBar.tsx # モデルロード進捗バー
-  pages/
-    HomePage.tsx         # クイズ一覧
-    ProloguePage.tsx     # クイズ開始前プロローグ
-    QuizPage.tsx         # メインゲーム画面
-    ResultPage.tsx       # クリア結果画面
-    LoginPage.tsx        # ログイン（UI のみ）
-    SettingsPage.tsx     # 設定（UI のみ）
-  contexts/
-    EngineContext.tsx     # WebLLM エンジンのグローバル管理
-  workers/
-    llmWorker.ts         # WebLLM Web Worker ハンドラ
-  lib/
-    mockData.ts          # クイズデータ（問題・真相・クリア条件）
-  styles/                # CSS Modules
-  index.css              # グローバルスタイル
-```
+## 知っておいてほしいこと
 
----
+- **AI は間違えることがあります。** 質問への答えやクリアの判定が、真相と食い違う場合があります。
+- **音声入力は外部に送られることがあります。** 文字で入力した質問は端末内で処理しますが、マイクの音声は、Chrome などではブラウザの提供元のサーバーで文字に変換されます。
+- **未実装の機能があります。** ログイン、設定、プレイ記録の保存はまだ動きません。
 
-## クイズデータの追加
+## 問題を追加する
 
-[src/lib/mockData.ts](src/lib/mockData.ts) にクイズオブジェクトを追加するだけで新しいシナリオが一覧に表示されます。
+[src/lib/mockData.ts](src/lib/mockData.ts) の `mockQuizzes` に 1 件足すと、一覧に表示されます。
 
 ```ts
 {
-  id: "quiz_006",
+  id: "quiz_011",            // ほかの問題と重ならない ID
   title: "タイトル",
-  question: "出題文（プレイヤーに見せる）",
-  truth: "真相（LLM のシステムプロンプトに渡す秘密情報）",
-  ai_system_prompt_addition: "補足情報（よくある質問への回答精度向上用）",
-  clear_conditions: ["クリア条件1", "クリア条件2"],
+  difficulty: 2,             // 1〜3
+  question: "プレイヤーに見せる問題文",
+  truth: "真相（クリアか回答表示まで画面に出ない）",
+  ai_system_prompt_addition: "AI が質問に正しく答えるための補足",
+  clear_conditions: ["推理に含まれるべき要点 1", "推理に含まれるべき要点 2"],
 }
 ```
 
----
+## 開発
 
-## 注意事項
-
-- `vite.config.ts` の `Cross-Origin-Embedder-Policy` / `Cross-Origin-Opener-Policy` ヘッダーは WebLLM（SharedArrayBuffer）に必須のため削除しないでください
-- バックエンド（Supabase）は未実装です。ログイン・設定画面は UI のみです
-
----
-
-## ドキュメント
-
-| ファイル | 内容 |
+| コマンド | 内容 |
 |---|---|
-| [docs/PROJECT_PROPOSAL.md](docs/PROJECT_PROPOSAL.md) | 企画書 |
-| [docs/design_guidelines.md](docs/design_guidelines.md) | デザインガイドライン |
-| [docs/sitemap.md](docs/sitemap.md) | サイトマップ・ワイヤーフレーム |
-| [docs/development_plan.md](docs/development_plan.md) | 開発計画書 |
-| [docs/mock_data.md](docs/mock_data.md) | クイズモックデータ仕様 |
+| `npm run dev` | 開発サーバーを起動 |
+| `npx tsc --noEmit -p tsconfig.app.json` | 型チェック |
+| `npm run lint` | ESLint |
+| `npm run build` | 本番用にビルド |
 
----
+`vite.config.ts` の COOP / COEP ヘッダーは WebLLM の動作のために設定しています。消さないでください。
+
+| ドキュメント | 内容 |
+|---|---|
+| [PROJECT_PROPOSAL.md](docs/PROJECT_PROPOSAL.md) | 企画書 |
+| [development_plan.md](docs/development_plan.md) | 開発計画 |
+| [sitemap.md](docs/sitemap.md) | 画面一覧とワイヤーフレーム |
+| [design_guidelines.md](docs/design_guidelines.md) | デザインガイドライン |
+| [mock_data.md](docs/mock_data.md) | クイズデータの構造 |
 
 ## ライセンス
 
-MIT
+[MIT ライセンス](LICENSE)
