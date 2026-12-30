@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from 'react';
 import { CreateWebWorkerMLCEngine, type MLCEngineInterface } from '@mlc-ai/web-llm';
 import { getUnsupportedReason } from '../lib/deviceSupport';
+import { toJapaneseProgress } from '../lib/loadingText';
 
 type EngineState = {
   engine: MLCEngineInterface | null;
@@ -41,8 +42,8 @@ export function EngineProvider({ children }: { children: ReactNode }) {
     try {
       const newEngine = await CreateWebWorkerMLCEngine(
         worker,
-        'Qwen2.5-7B-Instruct-q4f16_1-MLC',
-        { initProgressCallback: (p) => { setLoadingProgress(p.text); setLoadingProgressValue(p.progress); } }
+        'Qwen3.5-4B-q4f16_1-MLC',
+        { initProgressCallback: (p) => { setLoadingProgress(toJapaneseProgress(p.text)); setLoadingProgressValue(p.progress); } }
       );
       setEngine(newEngine);
     } catch (error) {

@@ -92,6 +92,10 @@ const toLLMMessages = (msgs: Message[]): LLMMessage[] =>
       content,
     }));
 
+// Qwen3.5 は思考を止めても、返答の先頭に空の <think></think> が付くため取り除く（生成途中で閉じていない場合も含む）
+const stripThinking = (text: string): string =>
+  text.replace(/^\s*<think>[\s\S]*?(<\/think>\s*|$)/, '');
+
 function App({ quizId }: { quizId: string }) {
   const quiz = mockQuizzes.find(q => q.id === quizId) ?? mockQuizzes[0];
   const { engine } = useEngine();
@@ -218,6 +222,7 @@ function App({ quizId }: { quizId: string }) {
         stream: true,
         temperature: 0,
         max_tokens: maxTokens,
+        extra_body: { enable_thinking: false }, // 思考を出力させず、すぐに答えさせる
       });
 
       let replyContent = '';
@@ -225,11 +230,11 @@ function App({ quizId }: { quizId: string }) {
         replyContent += chunk.choices[0]?.delta.content ?? '';
         setMessages(prev => [
           ...prev.slice(0, -1),
-          { role: 'assistant', content: replyContent, isTyping: true },
+          { role: 'assistant', content: stripThinking(replyContent), isTyping: true },
         ]);
       }
 
-      replyContent = replyContent.trim();
+      replyContent = stripThinking(replyContent).trim();
       if (replyContent.includes('[CLEAR]')) {
         setIsCleared(true);
         replyContent = replyContent.replace('[CLEAR]', '').trim();

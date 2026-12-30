@@ -7,7 +7,7 @@
 *   **フロントエンド**: React 19 + TypeScript (Vite構成)
 *   **スタイリング**: CSS Modules
 *   **パッケージマネージャー**: `npm`
-*   **AIモデル (WebLLM)**: `Qwen2.5-7B-Instruct-q4f16_1-MLC`
+*   **AIモデル (WebLLM)**: `Qwen3.5-4B-q4f16_1-MLC`
     *   `@mlc-ai/web-llm` を用いてブラウザ上で推論を行います。推論処理は **Web Worker (`WebWorkerMLCEngine`)** にオフロードして実行します。
 *   **音声入力**: Web Speech API（ブラウザ標準、追加ライブラリ不要）
 *   **バックエンド / BaaS**: Supabase

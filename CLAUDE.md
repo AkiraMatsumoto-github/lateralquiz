@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **エッジ AI**: WebLLM（`@mlc-ai/web-llm`）+ WebGPU でブラウザ内推論。サーバーへの AI リクエストなし
 - **現在フェーズ**: Phase 1 PoC（コアロジック検証中）
-- **使用モデル**: `Qwen2.5-7B-Instruct-q4f16_1-MLC`（WebGPU、~5GB VRAM）
+- **使用モデル**: `Qwen3.5-4B-q4f16_1-MLC`（WebGPU、~4GB VRAM）
 - **対象プラットフォーム**: PC のみ（WebGPU 必須のため）。スマホ対応は将来のネイティブアプリ化フェーズで対応予定
 
 **出力言語**: 会話・コード・コミットメッセージ等、すべて**日本語**で行う。
@@ -153,7 +153,8 @@ WebLLM が内部で SharedArrayBuffer を使用するため必須。削除・変
 
 ### モデル変更時の注意
 
-モデルを変更する場合は `src/components/App.tsx` の `initModel` 内の model ID 文字列を変更する。
+モデルを変更する場合は `src/contexts/EngineContext.tsx` の `initModel` 内の model ID 文字列を変更する。
+`@mlc-ai/web-llm` は `0.2.86` に固定している。`0.2.87` 以降は RTX 5060 Ti + Chrome 159 で意味のない文字列しか返らない（2026-12-30 に確認）。上げる場合は必ず実機で回答を確認すること。
 WebLLM 対応モデル一覧: https://github.com/mlc-ai/web-llm/blob/main/src/config.ts
 
 ---

@@ -16,7 +16,7 @@ export default function ModelLoader() {
         {loadingProgress && <p className={styles.loaderNotice} role="alert">{loadingProgress}</p>}
         <button className={styles.button} onClick={initModel}>AIメイドを呼ぶ</button>
         <p className={styles.progressText}>
-          初回のみ約4.3GBをダウンロードします。Wi-Fi などの定額回線をお使いください。
+          初回のみ約2.4GBをダウンロードします。Wi-Fi などの定額回線をお使いください。
         </p>
       </div>
     );
