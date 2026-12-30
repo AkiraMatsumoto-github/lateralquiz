@@ -38,8 +38,8 @@ AI は**あなたの PC のブラウザの中**で動くので、AI サービス
 |---|---|
 | 端末 | PC（スマートフォンは非対応） |
 | ブラウザ | WebGPU が使える最新の Chrome または Edge |
-| GPU | 空き VRAM 約 5 GB。WebGPU の `shader-f16` に対応していること |
-| 初回の通信 | AI モデル約 4.3 GB のダウンロード |
+| GPU | 空き VRAM 約 4 GB。WebGPU の `shader-f16` に対応していること |
+| 初回の通信 | AI モデル約 2.4 GB のダウンロード |
 
 モデルはブラウザに保存され、2 回目からは保存済みのものを読み込みます。
 
@@ -54,7 +54,7 @@ npm install
 npm run dev
 ```
 
-http://localhost:5173 を開くと、AI モデルの読み込みが始まります。最初の画面の「Googleでログイン」は見た目だけで、アカウントがなくても押せば先へ進めます。
+http://localhost:5173 を開き、「はじめる」→「AIメイドを呼ぶ」と進むと、AI モデルの読み込みが始まります。
 
 ## 仕組み
 
@@ -70,14 +70,14 @@ flowchart LR
   H[(モデルの配布元)] -.->|初回だけ| W
 ```
 
-- **推論はブラウザの中だけで行う。** [WebLLM](https://github.com/mlc-ai/web-llm) で Qwen2.5-7B を動かします。推論用のサーバーがないため、遊ぶたびの API 料金はかかりません。
+- **推論はブラウザの中だけで行う。** [WebLLM](https://github.com/mlc-ai/web-llm) で Qwen3.5-4B を動かします。推論用のサーバーがないため、遊ぶたびの API 料金はかかりません。
 - **画面を止めない。** 重い推論は Web Worker に分け、返答は生成された分から順に表示します。
 - **言い回しが違っても正解にできる。** 真相との文字の一致ではなく、問題ごとのクリア条件を意味として満たすかを AI が判断し、満たせば返答に `[CLEAR]` を付けます。
 
 | 区分 | 技術 |
 |---|---|
 | 画面 | React 19、TypeScript、Vite、React Router 7、CSS Modules |
-| AI | WebLLM、WebGPU、`Qwen2.5-7B-Instruct-q4f16_1-MLC` |
+| AI | WebLLM、WebGPU、`Qwen3.5-4B-q4f16_1-MLC` |
 | 音声入力 | Web Speech API |
 
 ## 知っておいてほしいこと
